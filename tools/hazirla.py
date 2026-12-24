@@ -39,6 +39,19 @@ G = 0.06
 def deg(v): return [round(c*G, 2) for c in v]
 def segs(r): return [tuple(sorted((r[i-1], r[i]))) for i in range(len(r))]
 
+def simple(r):
+    out, st, pos = [], [], {}
+    for v in r:
+        if v in pos:
+            i = pos[v]; loop = st[i:]
+            for w in loop[1:]: del pos[w]
+            del st[i+1:]
+            if len(loop) >= 3: out.append(loop)
+        else:
+            pos[v] = len(st); st.append(v)
+    if len(st) >= 3: out.append(st)
+    return out
+
 units, edges = [], {}
 for f in load('adm1.json'):
     p = {k.lower(): v for k, v in f['properties'].items()}
@@ -49,7 +62,7 @@ for f in load('adm1.json'):
             v = (round(q[0]/G), round(q[1]/G))
             if not out or out[-1] != v: out.append(v)
         if len(out) > 1 and out[0] == out[-1]: out.pop()
-        if len(out) >= 3: rings.append(out)
+        rings += simple(out)
     if not rings: continue
     big = max(rings, key=len)
     x = sum(v[0] for v in big)/len(big)*G
@@ -83,11 +96,19 @@ for o, ids in owners.items():
     groups = {i: [i] for i in ids}
     of = {i: i for i in ids}
     size = {i: units[i]['a'] for i in ids}
+    frozen = set()
     while len(groups) > target:
-        a = min(groups, key=size.get)
+        pool = [g for g in groups if g not in frozen]
+        if not pool: break
+        a = min(pool, key=size.get)
         nb = {of[j] for i in groups[a] for j in near[i] if j in of} - {a}
         if nb: b = min(nb, key=size.get)
-        else: b = min((g for g in groups if g != a), key=lambda g: (units[g]['x']-units[a]['x'])**2+(units[g]['y']-units[a]['y'])**2)
+        else:
+            d = lambda g: (units[g]['x']-units[a]['x'])**2+(units[g]['y']-units[a]['y'])**2
+            close = [g for g in groups if g != a and d(g) < 100]
+            if not close:
+                frozen.add(a); continue
+            b = min(close, key=d)
         for i in groups[a]: of[i] = b
         groups[b] += groups.pop(a)
         size[b] += size.pop(a)
@@ -114,8 +135,11 @@ for o, ids in owners.items():
         reg['u'] = city['u'] = any(reg is t[0] for t in top)
         regions.append(reg); shown.append(city)
 
-borders, coast = [], []
+borders, coast, outlines = [], [], {}
 for e, s in edges.items():
+    who = {units[i]['o'] for i in s}
+    if len(s) == 1 or len(who) > 1:
+        for o in who: outlines.setdefault(o, []).extend(deg([c for v in e for c in v]))
     flat = deg([c for v in e for c in v])
     if len(s) == 1: coast += flat
     elif len({units[i]['o'] for i in s}) > 1: borders += flat
@@ -124,5 +148,5 @@ provs, cities = regions, shown
 
 os.makedirs('data', exist_ok=True)
 with open('data/map.json', 'w', encoding='utf-8') as f:
-    json.dump({'provs': provs, 'borders': borders, 'coast': coast, 'cities': cities}, f, ensure_ascii=False, separators=(',', ':'))
+    json.dump({'provs': provs, 'borders': borders, 'coast': coast, 'cities': cities, 'outlines': outlines}, f, ensure_ascii=False, separators=(',', ':'))
 print(len(provs), 'il,', len(cities), 'şehir')
