@@ -1,0 +1,46 @@
+name: Oyunu derle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      V: 4.5.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot indir
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/$V-stable
+          wget -q $BASE/Godot_v$V-stable_linux.x86_64.zip
+          wget -q $BASE/Godot_v$V-stable_export_templates.tpz
+          unzip -q Godot_v$V-stable_linux.x86_64.zip
+          unzip -q Godot_v$V-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates ~/.local/share/godot/export_templates/$V.stable
+      - name: Haritayı hazırla
+        run: |
+          NE=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson
+          wget -q $NE/ne_10m_admin_1_states_provinces.geojson -O /tmp/adm1.json
+          wget -q $NE/ne_10m_populated_places.geojson -O /tmp/cities.json
+          wget -q https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1930.geojson -O /tmp/old.json
+          python3 tools/hazirla.py
+      - name: Derle
+        run: |
+          mkdir -p build
+          ./Godot_v$V-stable_linux.x86_64 --headless --import
+          ./Godot_v$V-stable_linux.x86_64 --headless --export-release Web build/index.html
+          test -f build/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - id: deploy
+        uses: actions/deploy-pages@v4
