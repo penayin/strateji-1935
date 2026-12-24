@@ -35,8 +35,8 @@ def owner(x, y):
     best = min(old, key=lambda o: min((q[0]-x)**2+(q[1]-y)**2 for q in o[2]))
     return best[0], best[1]
 
-G = 0.06
-def deg(v): return [round(c*G, 2) for c in v]
+G = 0.025
+def deg(v): return [round(c*G, 3) for c in v]
 def segs(r): return [tuple(sorted((r[i-1], r[i]))) for i in range(len(r))]
 
 def simple(r):
@@ -71,7 +71,15 @@ for f in load('adm1.json'):
     area = sum(abs(sum(r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1] for i in range(len(r))))/2 for r in rings)
     area *= G*G*math.cos(math.radians(y))
     i = len(units)
-    units.append({'n': p.get('name_tr') or p.get('name') or '?', 'o': owner(x, y)[0], 'r': rings, 'a': area, 'x': x, 'y': y})
+    who = owner(x, y)[0]
+    land = p.get('admin')
+    name = p.get('name_tr') or p.get('name') or '?'
+    if 'Turkey' in who: who = 'Turkey'
+    if 'Soviet' in who or who == 'USSR': who = 'USSR'
+    if land == 'Turkey' and name != 'Hatay': who = 'Turkey'
+    if land in ('Armenia', 'Georgia', 'Azerbaijan', 'Kazakhstan', 'Uzbekistan', 'Turkmenistan', 'Tajikistan', 'Kyrgyzstan') or (land == 'Russia' and x > 45) or (land == 'Ukraine' and x > 29) or (land == 'Belarus' and x > 28):
+        who = 'USSR'
+    units.append({'n': name, 'o': who, 'r': rings, 'a': area, 'x': x, 'y': y})
     for r in rings:
         for e in segs(r): edges.setdefault(e, set()).add(i)
 
