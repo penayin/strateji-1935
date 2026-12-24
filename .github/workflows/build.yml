@@ -1,0 +1,45 @@
+name: Oyunu derle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      V: 4.5.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot indir
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/$V-stable
+          wget -q $BASE/Godot_v$V-stable_linux.x86_64.zip
+          wget -q $BASE/Godot_v$V-stable_export_templates.tpz
+          unzip -q Godot_v$V-stable_linux.x86_64.zip
+          unzip -q Godot_v$V-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates ~/.local/share/godot/export_templates/$V.stable
+      - name: Harita verisini indir
+        run: |
+          mkdir -p data
+          BASE=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson
+          wget -q $BASE/ne_50m_admin_0_countries.geojson -O data/countries.geojson
+          wget -q $BASE/ne_50m_populated_places_simple.geojson -O data/cities.geojson
+      - name: Derle
+        run: |
+          mkdir -p build
+          ./Godot_v$V-stable_linux.x86_64 --headless --import
+          ./Godot_v$V-stable_linux.x86_64 --headless --export-release Web build/index.html
+          test -f build/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+      - id: deploy
+        uses: actions/deploy-pages@v4
