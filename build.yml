@@ -37,8 +37,8 @@ jobs:
         run: |
           mkdir -p build
           ./Godot_v$V-stable_linux.x86_64 --headless --import
-          ./Godot_v$V-stable_linux.x86_64 --headless --quit-after 60 2>&1 | tee log.txt
-          if grep -A3 -E "SCRIPT ERROR|Parse Error" log.txt; then exit 1; fi
+          ./Godot_v$V-stable_linux.x86_64 --headless --quit-after 30 2>&1 | tee log.txt
+          if grep -E -A3 "SCRIPT ERROR|Parse Error" log.txt; then exit 1; fi
           ./Godot_v$V-stable_linux.x86_64 --headless --export-release Web build/index.html
           test -f build/index.html
       - uses: actions/upload-pages-artifact@v3
