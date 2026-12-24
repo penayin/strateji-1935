@@ -35,7 +35,7 @@ def owner(x, y):
     best = min(old, key=lambda o: min((q[0]-x)**2+(q[1]-y)**2 for q in o[2]))
     return best[0], best[1]
 
-G = 0.025
+G = 0.04
 def deg(v): return [round(c*G, 3) for c in v]
 def segs(r): return [tuple(sorted((r[i-1], r[i]))) for i in range(len(r))]
 
