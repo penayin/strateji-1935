@@ -94,6 +94,42 @@ for _ in range(2):
     soft = {v: (tuple(0.5*soft[v][k] + 0.25*sum(soft[n][k] for n in adj[v]) for k in (0, 1)) if len(adj[v]) == 2 else soft[v]) for v in adj}
 def deg(v): return [round(c*G, 3) for i in range(0, len(v), 2) for c in soft[(v[i], v[i+1])]]
 
+# Veri boşluklarından oluşan sahte gölleri doldur (büyük göller kalır).
+open_edges = [e for e, s in edges.items() if len(s) == 1]
+nbr = {}
+for a, b in open_edges:
+    nbr.setdefault(a, []).append(b); nbr.setdefault(b, []).append(a)
+boxes = [[(min(v[0] for v in r), min(v[1] for v in r), max(v[0] for v in r), max(v[1] for v in r), r) for r in u['r']] for u in units]
+done, filled = set(), 0
+for a, b in open_edges:
+    if (a, b) in done: continue
+    done.add((a, b)); path = [a, b]
+    while path[-1] != a:
+        cur = path[-1]
+        nxt = next((n for n in nbr[cur] if tuple(sorted((cur, n))) not in done), None)
+        if nxt is None: break
+        done.add(tuple(sorted((cur, nxt)))); path.append(nxt)
+    if path[-1] != a: continue
+    for loop in simple(path[:-1]):
+        size_deg = abs(sum(loop[i-1][0]*loop[i][1]-loop[i][0]*loop[i-1][1] for i in range(len(loop))))/2*G*G
+        if size_deg > 0.3: continue
+        point = None
+        for i in range(len(loop)):
+            p, q = loop[i-1], loop[i]
+            dx, dy = q[0]-p[0], q[1]-p[1]; n = math.hypot(dx, dy)
+            for side in (0.2, -0.2):
+                t = ((p[0]+q[0])/2 - dy/n*side, (p[1]+q[1])/2 + dx/n*side)
+                if inside(t[0], t[1], loop): point = t; break
+            if point: break
+        if not point: continue
+        x, y = point
+        if any(x0 <= x <= x1 and y0 <= y <= y1 and inside(x, y, r) for bs in boxes for x0, y0, x1, y1, r in bs): continue
+        keys = [k for k in segs(loop) if k in edges]
+        if not keys: continue
+        units[min(edges[keys[0]])]['r'].append(loop); filled += 1
+        for k in keys: edges.pop(k, None)
+print(filled, 'boşluk dolduruldu')
+
 cities = []
 for f in load('cities.json'):
     p = {k.lower(): v for k, v in f['properties'].items()}
