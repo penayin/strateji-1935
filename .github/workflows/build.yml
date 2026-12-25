@@ -38,8 +38,8 @@ jobs:
           cat > /tmp/gorsel.py <<'PY'
           import os, re
           from PIL import Image
-          names = ['sehir', 'sehir_turk', 'baskent', 'liman', 'fabrika', 'gemi', 'ucak']
-          raw = {'89696': 'sehir', '89697': 'baskent', '89698': 'liman', '89699': 'fabrika', '89700': 'gemi', '89701': 'ucak', '89702': 'sehir_turk'}
+          names = ['sehir', 'sehir_turk', 'baskent', 'liman', 'fabrika', 'gemi', 'ucak', 'arsa', 'yol', 'kutuphane1', 'kutuphane2', 'kutuphane3', 'konut1', 'konut2', 'konut3']
+          raw = {'89696': 'sehir', '89697': 'baskent', '89698': 'liman', '89699': 'fabrika', '89700': 'gemi', '89701': 'ucak', '89702': 'sehir_turk', '89723': 'arsa', '89722': 'yol', '89721': 'kutuphane1', '89720': 'kutuphane2', '89719': 'kutuphane3', '89718': 'konut1', '89717': 'konut2', '89716': 'konut3'}
           found = {}
           for folder, dirs, files in os.walk('.'):
               dirs[:] = [d for d in dirs if d not in ('.git', 'build', '.godot')]
