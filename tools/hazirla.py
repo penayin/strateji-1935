@@ -148,6 +148,12 @@ for o, ids in owners.items():
     total = sum(units[i]['a'] for i in ids)
     large = total > 40
     target = int(min(40, 30+(total-40)/40)) if large else int(min(15, 5+total/4))
+    if o == 'Turkey': target = 22
+    def gap(p, q):
+        def mid(g):
+            w = sum(units[i]['a'] for i in groups[g]) or 1
+            return [sum(units[i][k]*units[i]['a'] for i in groups[g])/w for k in ('x', 'y')]
+        return math.dist(mid(p), mid(q))
     groups = {i: [i] for i in ids}
     of = {i: i for i in ids}
     size = {i: units[i]['a'] for i in ids}
@@ -157,7 +163,7 @@ for o, ids in owners.items():
         if not pool: break
         a = min(pool, key=size.get)
         nb = {of[j] for i in groups[a] for j in near[i] if j in of} - {a}
-        if nb: b = min(nb, key=size.get)
+        if nb: b = min(nb, key=lambda g: (size[g] + size[a]) * (0.3 + gap(a, g))**2)
         else:
             d = lambda g: (units[g]['x']-units[a]['x'])**2+(units[g]['y']-units[a]['y'])**2
             close = [g for g in groups if g != a and d(g) < 100]
