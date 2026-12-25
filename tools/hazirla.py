@@ -75,7 +75,8 @@ for f in load('adm1.json'):
     land = p.get('admin')
     name = p.get('name_tr') or p.get('name') or '?'
     if 'Turkey' in who: who = 'Turkey'
-    if 'Soviet' in who or who == 'USSR': who = 'USSR'
+    if who == 'White Russia' and x < 27: who = 'Poland'
+    if 'Soviet' in who or 'Russia' in who or 'Byelorus' in who or 'Ukrain' in who or who == 'USSR': who = 'USSR'
     if land == 'Turkey' and name != 'Hatay': who = 'Turkey'
     if land in ('Armenia', 'Georgia', 'Azerbaijan', 'Kazakhstan', 'Uzbekistan', 'Turkmenistan', 'Tajikistan', 'Kyrgyzstan') or (land == 'Russia' and x > 45) or (land == 'Ukraine' and x > 29) or (land == 'Belarus' and x > 28):
         who = 'USSR'
