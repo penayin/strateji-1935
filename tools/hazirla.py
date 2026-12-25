@@ -77,12 +77,22 @@ for f in load('adm1.json'):
     if 'Turkey' in who: who = 'Turkey'
     if who == 'White Russia' and x < 27: who = 'Poland'
     if 'Soviet' in who or 'Russia' in who or 'Byelorus' in who or 'Ukrain' in who or who == 'USSR': who = 'USSR'
+    if 'Prussia' in who: who = 'Germany'
     if land == 'Turkey' and name != 'Hatay': who = 'Turkey'
     if land in ('Armenia', 'Georgia', 'Azerbaijan', 'Kazakhstan', 'Uzbekistan', 'Turkmenistan', 'Tajikistan', 'Kyrgyzstan') or (land == 'Russia' and x > 45) or (land == 'Ukraine' and x > 29) or (land == 'Belarus' and x > 28):
         who = 'USSR'
     units.append({'n': name, 'o': who, 'r': rings, 'a': area, 'x': x, 'y': y})
     for r in rings:
         for e in segs(r): edges.setdefault(e, set()).add(i)
+
+# Köşeleri yumuşat: ortak noktalar aynı yere taşındığı için aralarda boşluk kalmaz.
+adj = {}
+for a, b in edges:
+    adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
+soft = {v: v for v in adj}
+for _ in range(2):
+    soft = {v: (tuple(0.5*soft[v][k] + 0.25*sum(soft[n][k] for n in adj[v]) for k in (0, 1)) if len(adj[v]) == 2 else soft[v]) for v in adj}
+def deg(v): return [round(c*G, 3) for i in range(0, len(v), 2) for c in soft[(v[i], v[i+1])]]
 
 cities = []
 for f in load('cities.json'):
