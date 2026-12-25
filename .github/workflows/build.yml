@@ -35,6 +35,32 @@ jobs:
           python3 tools/hazirla.py
           mkdir -p art
           pip install -q pillow
+          cat > /tmp/gorsel.py <<'PY'
+          import os, re
+          from PIL import Image
+          names = ['sehir', 'sehir_turk', 'baskent', 'liman', 'fabrika', 'gemi', 'ucak']
+          raw = {'89696': 'sehir', '89697': 'baskent', '89698': 'liman', '89699': 'fabrika', '89700': 'gemi', '89701': 'ucak', '89702': 'sehir_turk'}
+          found = {}
+          for folder, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d not in ('.git', 'build', '.godot')]
+              for f in files:
+                  if not f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')): continue
+                  key = re.sub(r'(\.(png|jpe?g|webp))+$', '', f.lower())
+                  key = re.sub(r'\s*\(\d+\)|__\d+_', '', key).strip().replace(' ', '_').replace('-', '_')
+                  key = raw.get(key, key)
+                  if key in names and (key not in found or folder == './art'):
+                      found[key] = os.path.join(folder, f)
+          os.makedirs('art', exist_ok=True)
+          for key, path in found.items():
+              im = Image.open(path).convert('RGBA')
+              im.thumbnail((900, 900))
+              im.save('art/' + key + '.png')
+              print('bulundu:', path, '->', key)
+          for key in names:
+              if key not in found: print('::warning::Görsel bulunamadı: ' + key + '.png')
+          PY
+          python3 /tmp/gorsel.py
+          pip install -q pillow
           python3 -c "import json; from PIL import Image, ImageDraw, ImageFilter; d=json.load(open('data/map.json')); im=Image.new('L',(2048,1024),0); g=ImageDraw.Draw(im); [g.polygon([((r[i]+180)*2048/360,(90-r[i+1])*1024/180) for i in range(0,len(r),2)], fill=255) for p in d['provs'] for r in p['r']]; im.filter(ImageFilter.GaussianBlur(4)).save('art/kiyi.png')"
           wget -q https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-Bold.ttf -O art/yazi.ttf || rm -f art/yazi.ttf
           if wget -q https://naciscdn.org/naturalearth/50m/raster/SR_50M.zip -O /tmp/sr.zip; then
