@@ -65,46 +65,22 @@ jobs:
           python3 /tmp/gorsel.py
           cat > /tmp/zemin.py <<'PY'
           import os
-          from PIL import Image, ImageDraw, ImageEnhance
-          W, H, C = 400, 226, (800, 602)
-          def cell(i, j): return (C[0] + (i - j) * W // 2, C[1] + (i + j - 1) * H // 2)
-          def diamond(c, w):
-              h = w * H / W
-              return [(c[0] - w / 2, c[1]), (c[0], c[1] - h / 2), (c[0] + w / 2, c[1]), (c[0], c[1] + h / 2)]
-          def fit(path, width):
-              im = Image.open(path).convert('RGBA')
-              return im.resize((width, round(width * im.height / im.width)), Image.LANCZOS)
-          if all(os.path.exists('art/%s.png' % n) for n in ('arsa', 'yol')):
+          from PIL import Image, ImageDraw
+          if os.path.exists('art/yol.png'):
               road = Image.open('art/yol.png').convert('RGB')
               k = road.width / 1462
               tile = road.crop((int(625*k), int(420*k), int(705*k), int(470*k)))
-              block = Image.new('RGB', (tile.width * 2, tile.height * 2))
-              for x, fx in ((0, False), (1, True)):
-                  for y, fy in ((0, False), (1, True)):
-                      t = tile.transpose(Image.FLIP_LEFT_RIGHT) if fx else tile
-                      block.paste(t.transpose(Image.FLIP_TOP_BOTTOM) if fy else t, (x * tile.width, y * tile.height))
-              cobble = Image.new('RGBA', (1600, 1070))
-              for x in range(0, 1600, block.width):
-                  for y in range(0, 1070, block.height):
-                      cobble.paste(block, (x, y))
-              cells = [(i, j) for i in range(-1, 3) for j in range(-1, 3) if (i, j) not in ((-1, -1), (2, 2))]
-              mask = Image.new('L', (1600, 1070), 0)
-              d = ImageDraw.Draw(mask)
-              for i, j in cells: d.polygon(diamond(cell(i, j), W + 4), fill=255)
-              base = Image.new('RGBA', (1600, 1070))
-              base.paste(cobble, (0, 0), mask)
-              lot = fit('art/arsa.png', int(W * 0.86))
-              for i, j in cells:
-                  if i in (0, 1) and j in (0, 1): continue
-                  c = cell(i, j)
-                  base.alpha_composite(lot, (c[0] - lot.width // 2, c[1] - lot.height // 2))
-              for out, src in (('zemin', 'sehir'), ('zemin_turk', 'sehir_turk'), ('zemin_baskent', 'baskent')):
-                  if not os.path.exists('art/%s.png' % src): continue
-                  im = base.copy()
-                  town = fit('art/%s.png' % src, int(W * 1.94))
-                  im.alpha_composite(town, (C[0] - town.width // 2, C[1] + H - 6 - town.height))
-                  im.save('art/%s.png' % out)
-                  print('zemin hazır:', out)
+              big = Image.new('RGBA', (408, 232))
+              for n, x in enumerate(range(0, 408, tile.width)):
+                  for m, y in enumerate(range(0, 232, tile.height)):
+                      t = tile.transpose(Image.FLIP_LEFT_RIGHT) if n % 2 else tile
+                      big.paste(t.transpose(Image.FLIP_TOP_BOTTOM) if m % 2 else t, (x, y))
+              mask = Image.new('L', (408, 232), 0)
+              ImageDraw.Draw(mask).polygon([(0, 116), (204, 0), (408, 116), (204, 232)], fill=255)
+              out = Image.new('RGBA', (408, 232))
+              out.paste(big, (0, 0), mask)
+              out.save('art/yolkare.png')
+              print('yol karosu hazır')
           PY
           python3 /tmp/zemin.py
           pip install -q pillow
