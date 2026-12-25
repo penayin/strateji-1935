@@ -34,10 +34,11 @@ jobs:
           wget -q https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1930.geojson -O /tmp/old.json
           python3 tools/hazirla.py
           mkdir -p art
+          pip install -q pillow
+          python3 -c "import json; from PIL import Image, ImageDraw, ImageFilter; d=json.load(open('data/map.json')); im=Image.new('L',(2048,1024),0); g=ImageDraw.Draw(im); [g.polygon([((r[i]+180)*2048/360,(90-r[i+1])*1024/180) for i in range(0,len(r),2)], fill=255) for p in d['provs'] for r in p['r']]; im.filter(ImageFilter.GaussianBlur(4)).save('art/kiyi.png')"
           wget -q https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-Bold.ttf -O art/yazi.ttf || rm -f art/yazi.ttf
           if wget -q https://naciscdn.org/naturalearth/50m/raster/SR_50M.zip -O /tmp/sr.zip; then
             unzip -q /tmp/sr.zip -d /tmp/sr
-            pip install -q pillow
             python3 -c "import glob; from PIL import Image, ImageStat; Image.MAX_IMAGE_PIXELS=None; im=Image.open(glob.glob('/tmp/sr/**/*.tif', recursive=True)[0]).convert('L').resize((4096,2048)); m=ImageStat.Stat(im).median[0]; im.point(lambda v: max(0,min(255,v-m+128))).save('art/kabartma.jpg', quality=85)"
           fi
       - name: Derle
